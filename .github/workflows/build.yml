@@ -4,38 +4,35 @@ name: Build VMT
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
+    branches: [main]
 
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout VMT
+      - name: Checkout
         uses: actions/checkout@v4
-        with:
-          path: horizon/mods/pojarush-veinminer
 
-      - name: Checkout Horizon SDK
-        uses: actions/checkout@v4
-        with:
-          repository: horizon-rust/horizon
-          path: horizon
-
-      - name: Check SDK dependency
+      - name: Extract combined repository
         run: |
-          test -f horizon/crates/horizon-mod-sdk/Cargo.toml
+          unzip -q Horizon-VMT.zip -d source
+          find source -name Cargo.toml
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
 
-      - name: Build VMT
-        working-directory: horizon/mods/pojarush-veinminer
-        run: cargo build --release
+      - name: Locate VMT
+        run: |
+          VMT_DIR=$(dirname "$(find source -name horizon-mod.toml | head -n 1)")
+          echo "VMT_DIR=$VMT_DIR" >> $GITHUB_ENV
+          echo "Found VMT at $VMT_DIR"
+
+      - name: Build
+        run: cargo build --release --manifest-path "$VMT_DIR/Cargo.toml"
 
       - name: Upload build
         uses: actions/upload-artifact@v4
         with:
           name: VMT-build
-          path: horizon/mods/pojarush-veinminer/target/release/
+          path: ${{ env.VMT_DIR }}/target/release/
