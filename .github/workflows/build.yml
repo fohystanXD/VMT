@@ -1,0 +1,41 @@
+
+name: Build VMT
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout VMT
+        uses: actions/checkout@v4
+        with:
+          path: horizon/mods/pojarush-veinminer
+
+      - name: Checkout Horizon SDK
+        uses: actions/checkout@v4
+        with:
+          repository: horizon-rust/horizon
+          path: horizon
+
+      - name: Check SDK dependency
+        run: |
+          test -f horizon/crates/horizon-mod-sdk/Cargo.toml
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build VMT
+        working-directory: horizon/mods/pojarush-veinminer
+        run: cargo build --release
+
+      - name: Upload build
+        uses: actions/upload-artifact@v4
+        with:
+          name: VMT-build
+          path: horizon/mods/pojarush-veinminer/target/release/
